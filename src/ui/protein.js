@@ -16,6 +16,7 @@ import {
 import { formatClockTime } from '../core/dates.js';
 import { dailyTargets } from '../core/targets.js';
 import { waterCard } from './water.js';
+import { recipesCard, renderRecipes } from './recipes.js';
 import { PHOTO_PROMPT, parseEstimate } from '../core/estimate.js';
 import { card, clear, el, numberValue } from './dom.js';
 
@@ -648,10 +649,15 @@ function logCard(ctx) {
 
 export function renderProtein(root, ctx) {
   clear(root);
+  if (ctx.ui.recipes.open) {
+    renderRecipes(root, ctx);
+    return;
+  }
   root.append(
     totalCard(ctx),
     waterCard(ctx),
     quickAddCard(ctx),
+    recipesCard(ctx),
     ctx.ui.estimate ? reviewCard(ctx) : photoCard(ctx),
     foodCard(ctx),
     manualCard(ctx),

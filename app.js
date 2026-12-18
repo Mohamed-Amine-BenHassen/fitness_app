@@ -18,6 +18,7 @@ import {
   upsertQuickAdd
 } from './src/core/nutrition.js';
 import { logFood } from './src/core/foods.js';
+import { defaultDayPick } from './src/core/recipes.js';
 import { renderWorkout } from './src/ui/workout.js';
 import { renderProtein } from './src/ui/protein.js';
 import { renderBackup } from './src/ui/backup-ui.js';
@@ -53,6 +54,9 @@ const ui = {
   food: { selectedId: null, adding: false },
   // Photo estimate under review on the Protein tab: null | { items, skipped }.
   estimate: null,
+  // Recipe book inside the Food tab. The day's picks live only in memory: a
+  // plan for today, not data worth backing up.
+  recipes: { open: false, dayPick: defaultDayPick() },
   // History inside the Workout tab: view is null (closed) | list | session | exercise.
   history: { view: null, dateKey: null, dayKey: null, exerciseId: null, from: null },
   // Where the Plan tab is: view is list | plan | session | pick | library | exercise.
@@ -192,6 +196,23 @@ const actions = {
     toast(addedText(before, dayMacros(state, ui.dateKey)));
   },
 
+  recipesNav(patch) {
+    Object.assign(ui.recipes, patch);
+    render({ resetScroll: true });
+  },
+
+  setDayPick(dayPick) {
+    ui.recipes.dayPick = dayPick;
+    render();
+  },
+
+  logRecipes(entries) {
+    const before = dayMacros(state, ui.dateKey);
+    const now = Date.now();
+    commit(entries.reduce((next, entry) => addEntry(next, ui.dateKey, entry, now), state));
+    toast(addedText(before, dayMacros(state, ui.dateKey)));
+  },
+
   logFood(foodId, amount) {
     const before = dayMacros(state, ui.dateKey);
     ui.food = { selectedId: null, adding: false };
@@ -250,7 +271,8 @@ function render({ resetScroll = false } = {}) {
 
   if (ui.tab === 'workout') {
     titleEl.textContent = ui.history.view ? 'History' : resolveSession(state, ui.dayKey).name;
-  } else titleEl.textContent = TITLES[ui.tab];
+  } else if (ui.tab === 'protein' && ui.recipes.open) titleEl.textContent = 'Recipes';
+  else titleEl.textContent = TITLES[ui.tab];
   dateEl.textContent = formatHuman(ui.dateKey);
 
   for (const tab of tabs) {
@@ -289,6 +311,8 @@ for (const tab of tabs) {
     // Tapping Workout while in History goes back to today's workout.
     if (ui.tab === tab.dataset.tab) {
       if (ui.tab === 'workout' && ui.history.view) actions.historyNav({ view: null });
+      // Likewise tapping Food inside the recipe book goes back to Food.
+      if (ui.tab === 'protein' && ui.recipes.open) actions.recipesNav({ open: false });
       return;
     }
     ui.tab = tab.dataset.tab;

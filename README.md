@@ -80,6 +80,13 @@ version in the background and reloads itself.
   own (e.g. a branded bar) from its label per 100 g; a food can be calories only
   (oil, a drink). Built-in values are estimates from standard tables; each one's
   calories are checked against its macros (4/4/9 kcal per g).
+- **Recipe book** — 27 halal cut recipes (breakfast, snacks, lunch and pre-gym
+  dinner, post-gym, treat nights) with ingredients and steps; *Log it* adds a
+  recipe's protein and calories. *Plan the day* picks one recipe per meal and
+  adds the day up against today's targets (a treat night replaces dinner and
+  post-gym); log one meal with + or the whole day at once. Recipes carry
+  protein and calories only, so they add nothing to fat and carbs. The day's
+  picks are not saved.
 - **Estimate from a photo** — through the AI app you already use (Gemini or
   Claude): *Copy prompt*, send it there with your meal photo, paste the one-line
   answer back. A review sheet lists each food with editable protein and
@@ -190,6 +197,7 @@ src/core/                          pure logic, no DOM — what the tests cover
   bodyweight.js  timer.js          weigh-ins and averages; rest timer maths
   energy.js  targets.js            burn (TDEE) estimate; check-ins, macro and day targets
   water.js                         daily water and its goal
+  recipes.js                       recipe book and the day builder's totals
   techniques.js  dates.js          technique notes; local-date helpers
 src/data/store.js                  the only module that touches localStorage
 src/ui/                            one renderer per tab or screen (water.js: the bottle), plus dom.js helpers
