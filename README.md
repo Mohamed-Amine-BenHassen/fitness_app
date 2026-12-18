@@ -1,6 +1,6 @@
 # PPL Tracker
 
-A workout and protein tracker for one person and one phone. It is a static site
+A workout, food and grocery tracker for one person and one phone. It is a static site
 that installs to the Android home screen, works fully offline, and keeps
 everything in the browser's local storage. No accounts, no sync, no network calls.
 
@@ -12,8 +12,9 @@ everything in the browser's local storage. No accounts, no sync, no network call
 2. Menu → *Add to Home screen*.
 3. Open it once while online; after that it works without a connection.
 
-Updates arrive the next time you open the app online — it downloads the new
-version in the background and reloads itself.
+Updates arrive whenever you open the app online, or switch back to it — it
+downloads the new version in the background and reloads itself. The bottom of
+the Backup tab shows which version the phone runs (e.g. *v33*).
 
 ## What's in each tab
 
@@ -97,14 +98,6 @@ version in the background and reloads itself.
   logged before calories were tracked keep their protein and count no calories.
 
 
-### Shop
-- **Grocery list** built from the recipe book's day plan: pick how many days
-  (1–14) and treat nights, and every ingredient is added up and rounded to
-  shop sizes (kg, litres, whole pieces), grouped by aisle. Spices, oil and
-  herbs are listed under *Check at home* without amounts.
-- Tap an item to tick it off; add items of your own; *Remove ticked* or
-  *Clear list* when done. *Rebuild list* after changing meals keeps your own
-  items and ticks. The list is kept on this phone and is not part of backups.
 ### Body
 - One weigh-in a day (logging again replaces it), with the latest weight, the
   **trend weight** and its weekly change, the 7-day average, and your protein
@@ -141,9 +134,22 @@ version in the background and reloads itself.
   less than the week's average and training days share the difference, so the
   week adds up the same. Fat stays put; carbs carry the change.
 
+### Shop
+- **Grocery list** built from the recipe book's day plan: pick how many days
+  (1–14) and treat nights, and every ingredient is added up and rounded to
+  shop sizes (kg, litres, whole pieces), grouped by aisle. Spices, oil and
+  herbs are listed under *Check at home* without amounts.
+- Tap an item to tick it off; add items of your own; *Remove ticked* or
+  *Clear list* when done. *Rebuild list* after changing meals keeps your own
+  items and ticks. The list is kept on this phone and is not part of backups.
+
 ### Backup
-- **Export** everything to a JSON file; **import** it on any device. Import
-  replaces all data after a confirmation.
+- **Export** everything to a JSON file; **import** it on any device, by
+  picking the file or pasting its text (handy when the backup arrives in a
+  message or note). Import replaces all data after a confirmation.
+- A plan copied by hand that reuses another plan's session keys keeps its
+  sessions on import: they get fresh keys, as *Duplicate plan* would give them.
+- **App version** at the bottom of the tab, to check an update has arrived.
 - **Backup reminder** — a card on the Workout tab when the last export from
   this phone is 14+ days old (or, never having exported, 14 days after the first
   thing you logged). *Back up now* downloads the file right there; *Not now*
@@ -159,14 +165,15 @@ Out of scope by design: charts, accounts, sync, notifications.
 - Data carries a schema version (currently **7**). Older data and older backups
   are upgraded automatically on load or import, and history is never rewritten.
   A backup from a *newer* version of the app is refused rather than half-read.
-- The rest timer is kept per device and is not part of backups.
+- Kept per device and not part of backups: the rest timer, the backup
+  reminder, the recipe book's day plan and the grocery list.
 
 ## Development
 
 No dependencies and no build step — plain ES modules.
 
 ```bash
-node --test              # 237 tests
+node --test              # all tests (core modules + offline-cache check)
 node tools/serve.mjs     # http://localhost:8080
 ```
 
