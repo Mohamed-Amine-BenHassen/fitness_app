@@ -337,10 +337,48 @@ test('migrate repairs plans: bad slots, duplicate keys, dead schedule entries', 
   const [a, b] = state.plans;
   assert.deepEqual(a.schedule, ['rest', 'k1', 'rest', 'rest', 'rest', 'rest', 'rest']);
   assert.deepEqual(a.sessions[0].slots.map((s) => s.exerciseId), ['my-move']);
-  assert.deepEqual(b.sessions, []);
+  // A key another plan already uses is given a fresh one, not dropped.
+  assert.deepEqual(b.sessions.map((s) => [s.key, s.name]), [['s-1', 'Dup key']]);
   assert.equal(state.settings.activePlanId, 'a');
   assert.ok(state.library['back-squat'], 'built-in exercises are always present');
   assert.equal(state.library['my-move'].name, 'My Move');
+});
+
+test('a plan copied by hand with the same session keys keeps its sessions and schedule', () => {
+  const slot = (exerciseId) => ({ exerciseId, sets: 3, repRange: { min: 8, max: 12 } });
+  const schedule = ['rest', 'pushA', 'pullA', 'rest', 'rest', 'rest', 'rest'];
+  const state = migrate({
+    schemaVersion: 7,
+    settings: { activePlanId: 'v4' },
+    plans: [
+      {
+        id: 'v3',
+        name: 'v3',
+        schedule,
+        sessions: [
+          { key: 'pushA', name: 'Push A', slots: [slot('back-squat')] },
+          { key: 'pullA', name: 'Pull A', slots: [slot('back-squat')] }
+        ]
+      },
+      {
+        id: 'v4',
+        name: 'v4',
+        schedule,
+        sessions: [
+          { key: 'pushA', name: 'Push A', slots: [slot('back-squat'), slot('leg-press')] },
+          // Already fresh-looking: the new keys must not collide with it.
+          { key: 's-1', name: 'Extra', slots: [] },
+          { key: 'pullA', name: 'Pull A', slots: [slot('leg-press')] }
+        ]
+      }
+    ]
+  });
+  const [v3, v4] = state.plans;
+  assert.deepEqual(v3.sessions.map((s) => s.key), ['pushA', 'pullA']);
+  assert.deepEqual(v4.sessions.map((s) => s.key), ['s-2', 's-1', 's-3']);
+  assert.deepEqual(v4.sessions.map((s) => s.slots.length), [2, 0, 1]);
+  assert.deepEqual(v4.schedule, ['rest', 's-2', 's-3', 'rest', 'rest', 'rest', 'rest']);
+  assert.equal(state.settings.activePlanId, 'v4');
 });
 
 test('if every plan is archived, migrate revives one to train from', () => {

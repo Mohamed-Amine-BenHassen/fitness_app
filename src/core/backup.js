@@ -144,17 +144,41 @@ function dedupeSlots(slots) {
   return slots.filter((slot) => !seen.has(slot.exerciseId) && seen.add(slot.exerciseId));
 }
 
-function normalizePlanSessions(raw, library, usedKeys) {
-  if (!Array.isArray(raw)) return [];
+// A fresh `s-N` key, numbered past every key seen or reserved (same scheme as
+// plans.js#nextSessionKey), so it cannot collide with a later plan's keys.
+function freshSessionKey(taken) {
+  let highest = 0;
+  for (const key of taken) {
+    const m = /^s-(\d+)$/.exec(key);
+    if (m) highest = Math.max(highest, Number(m[1]));
+  }
+  return `s-${highest + 1}`;
+}
+
+// Returns { sessions, rekey }: rekey maps a key this plan reused from an
+// earlier plan to the fresh key it was given, so its schedule can follow.
+function normalizePlanSessions(raw, library, usedKeys, reservedKeys) {
+  const rekey = new Map();
+  if (!Array.isArray(raw)) return { sessions: [], rekey };
   const out = [];
+  const ownKeys = new Set();
   for (const s of raw) {
-    // Keys must be unique across all plans; a duplicate would merge two
-    // sessions' history, so the later one is dropped.
     if (!isPlainObject(s) || typeof s.key !== 'string' || !s.key || s.key === REST_DAY_KEY) continue;
-    if (usedKeys.has(s.key)) continue;
-    usedKeys.add(s.key);
+    // A key twice in one plan is ambiguous: the first wins.
+    if (ownKeys.has(s.key)) continue;
+    ownKeys.add(s.key);
+    // Keys must be unique across all plans, or two sessions' history would
+    // merge. A plan copied by hand often reuses the original's keys, so the
+    // later session gets a fresh key (as duplicatePlan does) rather than
+    // being dropped.
+    let key = s.key;
+    if (usedKeys.has(key)) {
+      key = freshSessionKey(new Set([...usedKeys, ...reservedKeys]));
+      rekey.set(s.key, key);
+    }
+    usedKeys.add(key);
     out.push({
-      key: s.key,
+      key,
       name: String(s.name || '').trim() || 'Session',
       focus: String(s.focus || '').trim(),
       archived: Boolean(s.archived),
@@ -165,34 +189,42 @@ function normalizePlanSessions(raw, library, usedKeys) {
       )
     });
   }
-  return out;
+  return { sessions: out, rekey };
 }
 
 function normalizePlans(raw, library) {
   const usedKeys = new Set();
   const usedIds = new Set();
-  const plans = (Array.isArray(raw) ? raw : [])
-    .filter((p) => {
-      // Mark ids as seen while filtering, so only the first of a duplicate survives.
-      if (!isPlainObject(p) || typeof p.id !== 'string' || !p.id || usedIds.has(p.id)) return false;
-      usedIds.add(p.id);
-      return true;
-    })
-    .map((p) => {
-      const sessions = normalizePlanSessions(p.sessions, library, usedKeys);
-      const live = new Set(sessions.filter((s) => !s.archived).map((s) => s.key));
-      const schedule = Array.from({ length: 7 }, (_, i) => {
-        const key = Array.isArray(p.schedule) ? p.schedule[i] : undefined;
-        return live.has(key) ? key : REST_DAY_KEY;
-      });
-      return {
-        id: p.id,
-        name: String(p.name || '').trim() || 'Plan',
-        archived: Boolean(p.archived),
-        schedule,
-        sessions
-      };
+  const kept = (Array.isArray(raw) ? raw : []).filter((p) => {
+    // Mark ids as seen while filtering, so only the first of a duplicate survives.
+    if (!isPlainObject(p) || typeof p.id !== 'string' || !p.id || usedIds.has(p.id)) return false;
+    usedIds.add(p.id);
+    return true;
+  });
+  // Every key any plan asks for, so a fresh key never steals one a later plan uses.
+  const reservedKeys = new Set(
+    kept.flatMap((p) =>
+      (Array.isArray(p.sessions) ? p.sessions : [])
+        .map((s) => (isPlainObject(s) ? s.key : null))
+        .filter((key) => typeof key === 'string')
+    )
+  );
+  const plans = kept.map((p) => {
+    const { sessions, rekey } = normalizePlanSessions(p.sessions, library, usedKeys, reservedKeys);
+    const live = new Set(sessions.filter((s) => !s.archived).map((s) => s.key));
+    const schedule = Array.from({ length: 7 }, (_, i) => {
+      const entry = Array.isArray(p.schedule) ? p.schedule[i] : undefined;
+      const key = rekey.get(entry) ?? entry;
+      return live.has(key) ? key : REST_DAY_KEY;
     });
+    return {
+      id: p.id,
+      name: String(p.name || '').trim() || 'Plan',
+      archived: Boolean(p.archived),
+      schedule,
+      sessions
+    };
+  });
   return plans.length > 0 ? plans : [seedPlan()];
 }
 
