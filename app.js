@@ -409,8 +409,18 @@ if ('serviceWorker' in navigator) {
   });
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((error) => {
-      console.warn('Service worker registration failed; the app still runs online.', error);
-    });
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((registration) => {
+        // An app on the home screen is usually resumed, not relaunched, so the
+        // browser rarely looks for a new version on its own. Look each time the
+        // app comes back to the front; a new version then reloads it (above).
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registration.update().catch(() => {});
+        });
+      })
+      .catch((error) => {
+        console.warn('Service worker registration failed; the app still runs online.', error);
+      });
   });
 }

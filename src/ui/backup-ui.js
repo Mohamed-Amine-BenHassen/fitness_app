@@ -175,7 +175,24 @@ function importCard(ctx) {
   ]);
 }
 
+// Which version of the app this phone runs, from the name of the offline
+// cache (ppl-vNN). Lets you check an update arrived before importing.
+function versionLine() {
+  const line = el('p', { class: 'meta', style: 'text-align: center; margin: 4px 0 0' }, 'App version: …');
+  const show = (text) => (line.textContent = `App version: ${text}`);
+  if (!('caches' in window)) show('online only');
+  else
+    caches
+      .keys()
+      .then((keys) => {
+        const version = keys.filter((k) => /^ppl-v\d+$/.test(k)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
+        show(version ? version.replace('ppl-', '') : 'not installed yet');
+      })
+      .catch(() => show('unknown'));
+  return line;
+}
+
 export function renderBackup(root, ctx) {
   clear(root);
-  root.append(summaryCard(ctx), exportCard(ctx), importCard(ctx));
+  root.append(summaryCard(ctx), exportCard(ctx), importCard(ctx), versionLine());
 }

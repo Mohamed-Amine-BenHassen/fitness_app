@@ -2,7 +2,6 @@
 // src/core/techniques.js; the user's own notes come from the exercise library. The dialog is appended to <body>, outside #view, so a
 // re-render of the tab underneath never closes it.
 
-import { demoFor } from '../core/demos.js';
 import { techniqueFor, videoSearchUrl } from '../core/techniques.js';
 import { el } from './dom.js';
 
@@ -20,25 +19,6 @@ function userNotes(text) {
     el('h3', {}, 'Your notes'),
     ...text.split(/\n+/).map((line) => el('p', { class: 'tech-note' }, line))
   ]);
-}
-
-// Looping demo of the movement. Removes itself if the file cannot be loaded, so
-// a missing demo never leaves a broken image in the sheet.
-function demo(exercise) {
-  const src = demoFor(exercise.id);
-  if (!src) return null;
-  const image = el('img', {
-    class: 'tech-demo-img',
-    src,
-    alt: `Demo of ${exercise.name}`,
-    width: 480,
-    height: 480,
-    loading: 'lazy',
-    decoding: 'async'
-  });
-  const block = el('section', { class: 'tech-section tech-demo' }, [el('h3', {}, 'Demo'), image]);
-  image.addEventListener('error', () => block.remove());
-  return block;
 }
 
 function body(exercise, technique) {
@@ -63,7 +43,6 @@ function body(exercise, technique) {
     section('How to do it', technique.steps, true),
     section('Key cues', technique.cues),
     section('Common mistakes', technique.mistakes),
-    demo(exercise),
     el(
       'a',
       { class: 'tech-video', href: videoSearchUrl(exercise.name), target: '_blank', rel: 'noopener' },
