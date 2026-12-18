@@ -1,7 +1,19 @@
 // Wiring only: owns the state object, hands it to the renderers, saves on change.
 // No domain logic lives here — it belongs in src/core so node --test can reach it.
 
-import { load, loadBackupRecord, loadTimer, save, saveBackupRecord, saveTimer, storageBytes } from './src/data/store.js';
+import {
+  load,
+  loadBackupRecord,
+  loadDayPick,
+  loadShopping,
+  loadTimer,
+  save,
+  saveBackupRecord,
+  saveDayPick,
+  saveShopping,
+  saveTimer,
+  storageBytes
+} from './src/data/store.js';
 import { adjustTimer, isStale, startTimer } from './src/core/timer.js';
 import { REST_DAY_KEY } from './src/core/program.js';
 import { activePlan, resolveSession, scheduledKey } from './src/core/plans.js';
@@ -18,13 +30,14 @@ import {
   upsertQuickAdd
 } from './src/core/nutrition.js';
 import { logFood } from './src/core/foods.js';
-import { defaultDayPick } from './src/core/recipes.js';
+import { addOwnItem, clearChecked, normalizeSpan, rebuildList, removeItem, toggleItem } from './src/core/shopping.js';
 import { renderWorkout } from './src/ui/workout.js';
 import { renderProtein } from './src/ui/protein.js';
 import { renderBackup } from './src/ui/backup-ui.js';
 import { renderPlan } from './src/ui/plan.js';
 import { renderHistory } from './src/ui/history.js';
 import { renderBody } from './src/ui/body.js';
+import { renderShopping } from './src/ui/shopping.js';
 import { createTimerBar, unlockAudio } from './src/ui/timer-bar.js';
 
 const view = document.getElementById('view');
@@ -34,7 +47,7 @@ const toastEl = document.getElementById('toast');
 const tabs = [...document.querySelectorAll('.tab')];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const TITLES = { plan: 'Plan', protein: 'Food', body: 'Body', backup: 'Backup' };
+const TITLES = { plan: 'Plan', protein: 'Food', body: 'Body', shop: 'Groceries', backup: 'Backup' };
 
 // "+46 g protein · +248 kcal" from the day's macros before and after logging.
 function addedText(before, after) {
@@ -44,6 +57,8 @@ function addedText(before, after) {
 }
 
 let state = load();
+// The grocery list is per device and outside `state`, like the rest timer.
+let shopping = loadShopping();
 
 const ui = {
   tab: 'workout',
@@ -54,9 +69,11 @@ const ui = {
   food: { selectedId: null, adding: false },
   // Photo estimate under review on the Protein tab: null | { items, skipped }.
   estimate: null,
-  // Recipe book inside the Food tab. The day's picks live only in memory: a
-  // plan for today, not data worth backing up.
-  recipes: { open: false, dayPick: defaultDayPick() },
+  // Recipe book inside the Food tab. The day plan is kept per device (the
+  // grocery list is built from it) but is not part of backups.
+  recipes: { open: false, dayPick: loadDayPick() },
+  // Shop tab: how many days (and treat nights) the next list is for.
+  shop: { span: normalizeSpan(shopping && shopping.days > 0 ? shopping : { days: 7, treats: 0 }) },
   // History inside the Workout tab: view is null (closed) | list | session | exercise.
   history: { view: null, dateKey: null, dayKey: null, exerciseId: null, from: null },
   // Where the Plan tab is: view is list | plan | session | pick | library | exercise.
@@ -106,6 +123,12 @@ function reconcileDay() {
 // updating it must not re-render the view.
 let restTimer = loadTimer();
 let backupRecord = loadBackupRecord();
+
+function setShopping(next) {
+  shopping = next;
+  if (!saveShopping(shopping)) toast('Could not save the list — device storage may be full.');
+  render();
+}
 
 function setBackupRecord(next) {
   backupRecord = next;
@@ -203,7 +226,44 @@ const actions = {
 
   setDayPick(dayPick) {
     ui.recipes.dayPick = dayPick;
+    saveDayPick(dayPick);
     render();
+  },
+
+  openRecipes() {
+    ui.tab = 'protein';
+    ui.recipes.open = true;
+    render({ resetScroll: true });
+  },
+
+  setShopSpan(span) {
+    ui.shop.span = span;
+    render();
+  },
+
+  buildShopping(span) {
+    setShopping(rebuildList(shopping, ui.recipes.dayPick, span, Date.now()));
+    toast(`List built: ${shopping.items.filter((i) => !i.own).length} items.`);
+  },
+
+  toggleShopItem(id) {
+    setShopping(toggleItem(shopping, id));
+  },
+
+  addShopItem(name) {
+    setShopping(addOwnItem(shopping, name, Date.now()));
+  },
+
+  removeShopItem(id) {
+    setShopping(removeItem(shopping, id));
+  },
+
+  clearShopChecked() {
+    setShopping(clearChecked(shopping));
+  },
+
+  clearShopList() {
+    setShopping(null);
   },
 
   logRecipes(entries) {
@@ -267,7 +327,7 @@ const actions = {
 // back to the top, so restore the offset unless the caller asked for a reset.
 function render({ resetScroll = false } = {}) {
   const scrollY = window.scrollY;
-  const ctx = { state, ui, actions, storageBytes, backupRecord };
+  const ctx = { state, ui, actions, storageBytes, backupRecord, shopping };
 
   if (ui.tab === 'workout') {
     titleEl.textContent = ui.history.view ? 'History' : resolveSession(state, ui.dayKey).name;
@@ -285,6 +345,7 @@ function render({ resetScroll = false } = {}) {
   else if (ui.tab === 'plan') renderPlan(view, ctx);
   else if (ui.tab === 'protein') renderProtein(view, ctx);
   else if (ui.tab === 'body') renderBody(view, ctx);
+  else if (ui.tab === 'shop') renderShopping(view, ctx);
   else renderBackup(view, ctx);
 
   window.scrollTo(0, resetScroll ? 0 : scrollY);

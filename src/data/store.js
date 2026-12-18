@@ -4,6 +4,8 @@
 import { defaultState } from '../core/schema.js';
 import { migrate } from '../core/backup.js';
 import { normalizeTimer } from '../core/timer.js';
+import { normalizeDayPick } from '../core/recipes.js';
+import { normalizeList } from '../core/shopping.js';
 
 export const STORAGE_KEY = 'ppl-tracker-state';
 
@@ -90,5 +92,52 @@ export function saveBackupRecord(record) {
   } catch (error) {
     // Worst case the reminder shows again; nothing is lost.
     console.warn('Could not save the backup record.', error);
+  }
+}
+
+// The recipe book's day plan and the grocery list built from it. Per-device
+// and left out of backups: a shopping trip, not training history.
+export const DAY_PICK_KEY = 'ppl-tracker-day-pick';
+export const SHOPPING_KEY = 'ppl-tracker-shopping';
+
+function readJson(key) {
+  const raw = localStorage.getItem(key);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function loadDayPick() {
+  try {
+    return normalizeDayPick(readJson(DAY_PICK_KEY));
+  } catch (error) {
+    console.warn('Could not read the day plan.', error);
+    return normalizeDayPick(null);
+  }
+}
+
+export function saveDayPick(dayPick) {
+  try {
+    localStorage.setItem(DAY_PICK_KEY, JSON.stringify(dayPick));
+  } catch (error) {
+    console.warn('Could not save the day plan.', error);
+  }
+}
+
+export function loadShopping() {
+  try {
+    return normalizeList(readJson(SHOPPING_KEY));
+  } catch (error) {
+    console.warn('Could not read the grocery list.', error);
+    return null;
+  }
+}
+
+export function saveShopping(list) {
+  try {
+    if (list) localStorage.setItem(SHOPPING_KEY, JSON.stringify(list));
+    else localStorage.removeItem(SHOPPING_KEY);
+    return true;
+  } catch (error) {
+    console.warn('Could not save the grocery list.', error);
+    return false;
   }
 }

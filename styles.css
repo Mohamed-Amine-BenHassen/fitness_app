@@ -794,7 +794,7 @@ p.errors { margin-top: 10px; }
   width: min(calc(100% - 24px), 480px);
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
   padding: 5px;
   border-radius: 999px;
@@ -1061,3 +1061,34 @@ button.meal-log { flex: none; width: var(--tap); min-height: var(--tap); padding
 .recipe-rules dl { margin: 10px 0 0; display: grid; gap: 2px; }
 .recipe-rules dt { font-weight: 600; margin-top: 8px; }
 .recipe-rules dd { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- grocery list (Shop tab) ---------- */
+
+.shop-meals { margin-top: 12px; }
+.shop-meals summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; min-height: var(--tap); display: flex; align-items: center; }
+.shop-meals ul { margin: 4px 0 10px; padding-inline-start: 20px; display: grid; gap: 3px; font-size: 0.9rem; }
+
+.shop-count { margin: 0; font-variant-numeric: tabular-nums; }
+.shop-group h4 { margin: 18px 0 4px; font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.shop-group ul { list-style: none; margin: 0; padding: 0; }
+.shop-item { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
+.shop-group li:first-child { border-top: none; }
+button.shop-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  min-height: 48px; padding: 6px 2px; background: transparent; box-shadow: none;
+  border-radius: 0; text-align: left; color: var(--text); font-weight: 400;
+}
+.shop-box {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--hair); font-size: 0.8rem; font-weight: 700; color: var(--accent-ink);
+  transition: background 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.shop-name { flex: 1; min-width: 0; }
+.shop-amount { flex: none; color: var(--muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.shop-item.done .shop-box { background: var(--accent); box-shadow: none; }
+.shop-item.done .shop-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--hair); }
+.shop-item.done .shop-amount { opacity: 0.5; }
+button.shop-remove { flex: none; width: 40px; min-height: 40px; padding: 0; color: var(--muted); }
+.shop-add { margin-top: 18px; }
+.shop-add input { flex: 1; min-width: 0; }
+.shop-add button { flex: none; }

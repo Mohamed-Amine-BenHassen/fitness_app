@@ -115,6 +115,17 @@ export function defaultDayPick() {
   return { picks: Object.fromEntries(RECIPE_SLOTS.map((slot) => [slot.id, slot.recipes[0].id])), treat: false };
 }
 
+// A saved day pick, as a valid one: unknown slots and recipes drop back to the
+// default, so a pick saved before a recipe was renamed still loads.
+export function normalizeDayPick(raw) {
+  const base = defaultDayPick();
+  const picks = raw && typeof raw === 'object' && raw.picks && typeof raw.picks === 'object' ? raw.picks : {};
+  for (const slot of RECIPE_SLOTS) {
+    if (recipeIn(slot.id, picks[slot.id])) base.picks[slot.id] = picks[slot.id];
+  }
+  return { picks: base.picks, treat: Boolean(raw?.treat) };
+}
+
 // The day as rows: [{ slot, recipe, on }]. An unknown or missing pick falls
 // back to the slot's first recipe, so the builder never shows a hole.
 export function dayPlan(dayPick) {

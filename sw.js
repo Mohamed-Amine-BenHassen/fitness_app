@@ -1,7 +1,7 @@
 // Cache-first app shell. Bump CACHE_NAME on EVERY change to a precached file,
 // or the installed app keeps serving the old bundle.
 
-const CACHE_NAME = 'ppl-v30';
+const CACHE_NAME = 'ppl-v31';
 
 const ASSETS = [
   './',
@@ -21,6 +21,7 @@ const ASSETS = [
   './src/core/plans.js',
   './src/core/foods.js',
   './src/core/recipes.js',
+  './src/core/shopping.js',
   './src/core/records.js',
   './src/core/progression.js',
   './src/core/history.js',
@@ -35,6 +36,7 @@ const ASSETS = [
   './src/ui/workout.js',
   './src/ui/protein.js',
   './src/ui/recipes.js',
+  './src/ui/shopping.js',
   './src/ui/backup-ui.js',
   './src/ui/technique.js',
   './src/ui/timer-bar.js',

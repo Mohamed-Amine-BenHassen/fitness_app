@@ -86,7 +86,7 @@ version in the background and reloads itself.
   adds the day up against today's targets (a treat night replaces dinner and
   post-gym); log one meal with + or the whole day at once. Recipes carry
   protein and calories only, so they add nothing to fat and carbs. The day's
-  picks are not saved.
+  picks are kept on this phone (not in backups) and feed the grocery list.
 - **Estimate from a photo** — through the AI app you already use (Gemini or
   Claude): *Copy prompt*, send it there with your meal photo, paste the one-line
   answer back. A review sheet lists each food with editable protein and
@@ -96,6 +96,15 @@ version in the background and reloads itself.
 - Free-text entries (protein, calories or both), and today's log. Entries
   logged before calories were tracked keep their protein and count no calories.
 
+
+### Shop
+- **Grocery list** built from the recipe book's day plan: pick how many days
+  (1–14) and treat nights, and every ingredient is added up and rounded to
+  shop sizes (kg, litres, whole pieces), grouped by aisle. Spices, oil and
+  herbs are listed under *Check at home* without amounts.
+- Tap an item to tick it off; add items of your own; *Remove ticked* or
+  *Clear list* when done. *Rebuild list* after changing meals keeps your own
+  items and ticks. The list is kept on this phone and is not part of backups.
 ### Body
 - One weigh-in a day (logging again replaces it), with the latest weight, the
   **trend weight** and its weekly change, the 7-day average, and your protein
@@ -198,6 +207,7 @@ src/core/                          pure logic, no DOM — what the tests cover
   energy.js  targets.js            burn (TDEE) estimate; check-ins, macro and day targets
   water.js                         daily water and its goal
   recipes.js                       recipe book and the day builder's totals
+  shopping.js                      grocery list from the day plan; ticks and own items
   techniques.js  dates.js          technique notes; local-date helpers
 src/data/store.js                  the only module that touches localStorage
 src/ui/                            one renderer per tab or screen (water.js: the bottle), plus dom.js helpers
