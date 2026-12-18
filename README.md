@@ -148,7 +148,7 @@ the Backup tab shows which version the phone runs (e.g. *v33*).
   picking the file or pasting its text (handy when the backup arrives in a
   message or note). Import replaces all data after a confirmation.
 - A plan copied by hand that reuses another plan's session keys keeps its
-  sessions on import: they get fresh keys, as *Duplicate plan* would give them.
+  sessions on import: they get fresh keys, as the Plan tab's *Duplicate* gives them.
 - **App version** at the bottom of the tab, to check an update has arrived.
 - **Backup reminder** — a card on the Workout tab when the last export from
   this phone is 14+ days old (or, never having exported, 14 days after the first
