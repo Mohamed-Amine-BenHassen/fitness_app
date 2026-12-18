@@ -96,6 +96,26 @@ function importCard(ctx) {
     accept: 'application/json,.json'
   });
 
+  // Shared by the file picker and the paste box. Returns true once restored.
+  const restore = (text) => {
+    const result = parseBackup(text);
+    if (!result.ok) {
+      showErrors(result.errors);
+      return false;
+    }
+
+    const summary = backupSummary(result.state);
+    const confirmed = window.confirm(
+      'Replace all current data with this backup?\n\n' +
+        `${summary.sessions} sessions, ${summary.sets} sets, ${summary.nutritionDays} protein days.\n\n` +
+        'This cannot be undone.'
+    );
+    if (!confirmed) return false;
+
+    ctx.actions.replaceState(result.state);
+    return true;
+  };
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
@@ -109,33 +129,48 @@ function importCard(ctx) {
       return;
     }
 
-    const result = parseBackup(text);
-    if (!result.ok) {
-      showErrors(result.errors);
-      fileInput.value = '';
-      return;
-    }
-
-    const summary = backupSummary(result.state);
-    const confirmed = window.confirm(
-      'Replace all current data with this backup?\n\n' +
-        `${summary.sessions} sessions, ${summary.sets} sets, ${summary.nutritionDays} protein days.\n\n` +
-        'This cannot be undone.'
-    );
     fileInput.value = '';
-    if (!confirmed) return;
-
-    ctx.actions.replaceState(result.state);
+    restore(text);
   });
+
+  // For phones where the backup arrived as text (a note, a message, an email
+  // body) rather than as a file in Files or Drive.
+  const pasteBox = el('textarea', {
+    id: 'import-paste',
+    rows: 4,
+    placeholder: 'Or paste the backup text here',
+    'aria-label': 'Backup text'
+  });
+
+  const pasteButton = el(
+    'button',
+    {
+      type: 'button',
+      class: 'wide',
+      style: 'margin-top: 8px',
+      onclick: () => {
+        const text = pasteBox.value.trim();
+        errorBox.hidden = true;
+        if (!text) {
+          showErrors(['Paste the backup text first.']);
+          return;
+        }
+        if (restore(text)) pasteBox.value = '';
+      }
+    },
+    'Import pasted text'
+  );
 
   return card(null, [
     el('h3', {}, 'Import'),
     el(
       'p',
       { class: 'empty-note' },
-      'Restores from a backup file. This replaces everything currently stored.'
+      'Restores from a backup file. This replaces everything currently stored. ' +
+        'On a phone, send the file to yourself first (email, Drive, a chat), then pick it here.'
     ),
     el('div', { style: 'margin-top: 12px' }, [fileInput]),
+    el('div', { style: 'margin-top: 12px' }, [pasteBox, pasteButton]),
     errorBox
   ]);
 }
